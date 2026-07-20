@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>夏休みポイントカード</title>
+<style>
+  :root{
+    --sky:#4fc3f7;
+    --sky-deep:#1e88e5;
+    --sun:#ffca28;
+    --sun-deep:#ff9800;
+    --leaf:#66bb6a;
+    --leaf-deep:#43a047;
+    --coral:#ff7043;
+    --coral-deep:#f4511e;
+    --card-bg:#ffffff;
+    --ink:#2b3a55;
+    --sub:#6b7a99;
+    --bg-top:#bde7ff;
+    --bg-bottom:#fff6d8;
+    --radius:22px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","YuGothic","Meiryo",sans-serif;
+    background:linear-gradient(180deg,var(--bg-top) 0%, var(--bg-bottom) 100%);
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:92px;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:16px 14px 8px;}
+
+  header.top{
+    text-align:center;
+    padding:10px 0 4px;
+  }
+  header.top h1{
+    font-size:26px;
+    margin:0;
+    color:var(--sky-deep);
+    text-shadow:2px 2px 0 #fff;
+    letter-spacing:1px;
+  }
+  header.top .period{
+    font-size:14px;
+    color:var(--sub);
+    margin-top:4px;
+    font-weight:bold;
+  }
+
+  .score-card{
+    background:var(--card-bg);
+    border-radius:var(--radius);
+    padding:18px 16px;
+    margin-top:14px;
+    box-shadow:0 6px 0 #d8ecfa, 0 8px 16px rgba(30,80,120,.12);
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .score-card .mascot{font-size:40px;}
+  .score-card .total{
+    font-size:52px;
+    font-weight:900;
+    color:var(--coral-deep);
+    line-height:1;
+    margin:4px 0;
+  }
+  .score-card .total span{font-size:22px;color:var(--sub);font-weight:bold;}
+  .goal-bar-wrap{margin-top:12px;}
+  .goal-label{font-size:13px;color:var(--sub);font-weight:bold;margin-bottom:6px;}
+  .goal-bar{
+    background:#eef2f8;
+    border-radius:20px;
+    height:22px;
+    overflow:hidden;
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.08);
+  }
+  .goal-bar-fill{
+    height:100%;
+    background:linear-gradient(90deg,var(--sun),var(--coral));
+    border-radius:20px;
+    transition:width .5s ease;
+    display:flex;align-items:center;justify-content:flex-end;
+  }
+  .goal-reached{
+    margin-top:10px;
+    font-size:15px;
+    font-weight:900;
+    color:var(--leaf-deep);
+    animation:pop .6s ease;
+  }
+  @keyframes pop{0%{transform:scale(.6);opacity:0;}60%{transform:scale(1.15);}100%{transform:scale(1);opacity:1;}}
+
+  .out-of-period{
+    background:#fff3e0;
+    border:2px dashed var(--sun-deep);
+    border-radius:var(--radius);
+    padding:14px;
+    text-align:center;
+    font-weight:bold;
+    color:var(--coral-deep);
+    margin-top:14px;
+  }
+
+  .notice-box{
+    background:#fff8e1;
+    border:2px solid var(--sun);
+    border-radius:var(--radius);
+    padding:12px 16px;
+    text-align:center;
+    font-weight:bold;
+    font-size:13px;
+    color:#7a4b00;
+    margin-top:14px;
+    line-height:1.5;
+  }
+
+  section.panel{display:none;}
+  section.panel.active{display:block;}
+
+  .task-card{
+    background:var(--card-bg);
+    border-radius:18px;
+    padding:14px;
+    margin-top:12px;
+    box-shadow:0 4px 0 #e3edf7, 0 4px 10px rgba(30,80,120,.08);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .task-emoji{
+    font-size:32px;
+    flex:0 0 auto;
+    width:46px;text-align:center;
+  }
+  .task-name{
+    flex:1 1 auto;
+    font-size:16px;
+    font-weight:bold;
+    line-height:1.4;
+  }
+  .task-today{
+    font-size:12px;
+    color:var(--sub);
+    font-weight:bold;
+    margin-top:2px;
+  }
+  .task-buttons{display:flex;flex-direction:column;gap:6px;flex:0 0 auto;}
+  .btn-pm{
+    border:none;
+    border-radius:14px;
+    padding:10px 14px;
+    font-size:15px;
+    font-weight:900;
+    color:#fff;
+    cursor:pointer;
+    min-width:78px;
+    box-shadow:0 3px 0 rgba(0,0,0,.15);
+    transition:transform .08s ease;
+  }
+  .btn-pm:active{transform:translateY(3px);box-shadow:none;}
+  .btn-plus{background:var(--leaf-deep);}
+  .btn-minus{background:var(--coral-deep);}
+
+  .float-pop{
+    position:fixed;
+    pointer-events:none;
+    font-size:26px;
+    font-weight:900;
+    z-index:50;
+    animation:floatUp 1s ease forwards;
+  }
+  @keyframes floatUp{
+    0%{opacity:1;transform:translateY(0) scale(1);}
+    100%{opacity:0;transform:translateY(-60px) scale(1.4);}
+  }
+
+  h2.section-title{
+    font-size:16px;
+    color:var(--sky-deep);
+    margin:22px 4px 8px;
+  }
+
+  .log-list{list-style:none;padding:0;margin:0;}
+  .log-item{
+    background:#fff;
+    border-radius:14px;
+    padding:10px 12px;
+    margin-top:8px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    box-shadow:0 2px 6px rgba(30,80,120,.06);
+    font-size:14px;
+  }
+  .log-item .emoji{font-size:20px;}
+  .log-item .name{flex:1;}
+  .log-item .delta{font-weight:900;}
+  .log-item .delta.plus{color:var(--leaf-deep);}
+  .log-item .delta.minus{color:var(--coral-deep);}
+  .log-item .undo{
+    border:none;background:#eef2f8;color:var(--sub);
+    border-radius:10px;padding:6px 10px;font-weight:bold;font-size:12px;cursor:pointer;
+  }
+  .empty-note{color:var(--sub);text-align:center;padding:20px 0;font-size:14px;}
+
+  .week-card{
+    background:#fff;
+    border-radius:16px;
+    padding:12px 14px;
+    margin-top:10px;
+    box-shadow:0 2px 6px rgba(30,80,120,.06);
+  }
+  .week-card.current{border:2px solid var(--sun-deep);}
+  .week-row{display:flex;justify-content:space-between;align-items:center;}
+  .week-range{font-size:13px;color:var(--sub);font-weight:bold;}
+  .week-points{font-size:22px;font-weight:900;color:var(--sky-deep);}
+  .week-tag{
+    display:inline-block;font-size:11px;background:var(--sun);
+    color:#7a4b00;border-radius:8px;padding:2px 6px;margin-left:6px;font-weight:bold;
+  }
+
+  .settings-block{
+    background:#fff;
+    border-radius:18px;
+    padding:14px;
+    margin-top:14px;
+    box-shadow:0 2px 6px rgba(30,80,120,.06);
+  }
+  .settings-block h3{margin:0 0 10px;font-size:15px;color:var(--sky-deep);}
+  .field{margin-bottom:10px;}
+  .field label{display:block;font-size:12px;color:var(--sub);font-weight:bold;margin-bottom:4px;}
+  .field input[type=text],.field input[type=number]{
+    width:100%;padding:10px;border-radius:10px;border:1px solid #dbe4f0;
+    font-size:15px;background:#f8fafc;
+  }
+  .save-btn{
+    width:100%;padding:12px;border:none;border-radius:14px;
+    background:var(--sky-deep);color:#fff;font-weight:900;font-size:15px;
+    margin-top:6px;cursor:pointer;
+  }
+  .task-manage-row{
+    display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eef2f8;
+  }
+  .task-manage-row:last-child{border-bottom:none;}
+  .task-manage-row .emoji{font-size:22px;width:32px;text-align:center;}
+  .task-manage-row .name{flex:1;font-size:14px;}
+  .del-btn{
+    border:none;background:#ffe6e0;color:var(--coral-deep);
+    border-radius:10px;padding:6px 10px;font-weight:bold;font-size:12px;cursor:pointer;
+  }
+  .add-task-row{display:flex;gap:6px;margin-top:10px;}
+  .add-task-row input[type=text]{flex:1;padding:10px;border-radius:10px;border:1px solid #dbe4f0;font-size:14px;background:#f8fafc;}
+  .emoji-select{width:60px;padding:10px;border-radius:10px;border:1px solid #dbe4f0;font-size:18px;text-align:center;background:#f8fafc;}
+  .add-btn{border:none;background:var(--leaf-deep);color:#fff;border-radius:10px;padding:0 14px;font-weight:900;cursor:pointer;font-size:14px;}
+  .reset-btn{
+    width:100%;padding:12px;border:none;border-radius:14px;
+    background:#fff;color:var(--coral-deep);font-weight:900;font-size:14px;
+    margin-top:14px;cursor:pointer;border:2px solid var(--coral);
+  }
+
+  nav.tabbar{
+    position:fixed;left:0;right:0;bottom:0;
+    background:#fff;
+    box-shadow:0 -4px 14px rgba(30,80,120,.12);
+    display:flex;
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    z-index:20;
+  }
+  nav.tabbar button{
+    flex:1;background:none;border:none;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:6px 0;border-radius:12px;
+    font-size:11px;font-weight:bold;color:var(--sub);
+    cursor:pointer;
+  }
+  nav.tabbar button .icon{font-size:24px;}
+  nav.tabbar button.active{color:var(--sky-deep);background:#eaf6ff;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1>☀️ 夏休みポイントカード 🌻</h1>
+    <div class="period" id="periodLabel"></div>
+  </header>
+
+  <div class="score-card">
+    <div class="mascot">🏆</div>
+    <div class="total"><span id="totalPoints">0</span><span>点</span></div>
+    <div class="goal-bar-wrap">
+      <div class="goal-label" id="goalLabel"></div>
+      <div class="goal-bar"><div class="goal-bar-fill" id="goalBarFill" style="width:0%"></div></div>
+      <div class="goal-reached" id="goalReached" style="display:none;">🎉 目標達成！おめでとう！ 🎉</div>
+    </div>
+  </div>
+
+  <div class="out-of-period" id="outOfPeriod" style="display:none;"></div>
+
+  <!-- TODAY -->
+  <section class="panel active" id="panel-today">
+    <div class="notice-box">📢 すべて言われなくてもできることが、ポイント加点の条件です。</div>
+    <h2 class="section-title">今日の記録</h2>
+    <div id="taskList"></div>
+
+    <h2 class="section-title">今日のログ</h2>
+    <ul class="log-list" id="todayLog"></ul>
+  </section>
+
+  <!-- WEEKLY -->
+  <section class="panel" id="panel-week">
+    <h2 class="section-title">週間集計（日曜日区切り）</h2>
+    <div id="weekList"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="panel" id="panel-settings">
+    <div class="settings-block">
+      <h3>🎁 ご褒美目標</h3>
+      <div class="field">
+        <label>目標ポイント</label>
+        <input type="number" id="goalTargetInput" min="1" step="1">
+      </div>
+      <div class="field">
+        <label>ご褒美の内容</label>
+        <input type="text" id="goalRewardInput" placeholder="例：ゲームソフト">
+      </div>
+      <button class="save-btn" id="saveGoalBtn">保存する</button>
+    </div>
+
+    <div class="settings-block">
+      <h3>📋 項目を編集</h3>
+      <div id="taskManageList"></div>
+      <div class="add-task-row">
+        <input type="text" id="newTaskEmoji" class="emoji-select" maxlength="4" placeholder="😀">
+        <input type="text" id="newTaskName" placeholder="新しい項目">
+        <button class="add-btn" id="addTaskBtn">追加</button>
+      </div>
+    </div>
+
+    <button class="reset-btn" id="resetBtn">記録を全部リセットする</button>
+  </section>
+</div>
+
+<nav class="tabbar">
+  <button class="tab-btn active" data-panel="today"><span class="icon">⭐</span>今日</button>
+  <button class="tab-btn" data-panel="week"><span class="icon">📅</span>集計</button>
+  <button class="tab-btn" data-panel="settings"><span class="icon">⚙️</span>設定</button>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  var PERIOD_START = "2026-07-18";
+  var PERIOD_END   = "2026-08-31";
+  var STORAGE_KEY = "natsuyasumi_points_state_v1";
+
+  var DEFAULT_TASKS = [
+    {name:"挨拶が元気よくできる", emoji:"👋", order:0},
+    {name:"目上の人に正しい言葉遣いができる", emoji:"🗣️", order:10},
+    {name:"人に優しくする", emoji:"💛", order:20},
+    {name:"人が嫌がることをしない", emoji:"🙅", order:30},
+    {name:"気に入らないことがあったら、優しい言葉で伝える", emoji:"😌", order:40},
+    {name:"お手伝いをする", emoji:"🧹", order:50},
+    {name:"みんなと揃って食事をする", emoji:"🍽️", order:60},
+    {name:"集中して食事をとる", emoji:"😋", order:70},
+    {name:"食べ終わったら食器を片付ける", emoji:"🍴", order:80},
+    {name:"集中して歯磨きをする", emoji:"🪥", order:90},
+    {name:"宿題を２ページ以上する", emoji:"✏️", order:100},
+    {name:"本を読む", emoji:"📚", order:105},
+    {name:"出したものは片付ける", emoji:"📦", order:110},
+    {name:"出したゴミはすぐに捨てる", emoji:"🗑️", order:120},
+    {name:"靴を脱いだら揃える", emoji:"👟", order:130},
+    {name:"脱いだ服を洗濯カゴに入れる", emoji:"🧺", order:140}
+  ];
+
+  // 新しい項目を追加したときに「時系列」の適切な位置へ差し込み、
+  // ふさわしい絵文字を自動で当てるためのキーワード辞書（順に判定）。
+  var TASK_CATEGORIES = [
+    {order:0,  emoji:"👋", keywords:["挨拶","おはよう","こんにちは","おやすみなさい"]},
+    {order:10, emoji:"🗣️", keywords:["言葉遣い","言葉づかい","敬語","丁寧な言葉"]},
+    {order:20, emoji:"💛", keywords:["優しく","やさしく","親切"]},
+    {order:30, emoji:"🙅", keywords:["嫌が","迷惑"]},
+    {order:40, emoji:"😌", keywords:["気に入らない","怒らず","気持ちを伝え"]},
+    {order:50, emoji:"🧹", keywords:["手伝","掃除"]},
+    {order:55, emoji:"🏃", keywords:["体操","運動","ストレッチ"]},
+    {order:58, emoji:"🌱", keywords:["水やり","植物","ペット","散歩"]},
+    {order:60, emoji:"🍽️", keywords:["揃って"]},
+    {order:70, emoji:"😋", keywords:["食事","ご飯","ごはん","食べ"]},
+    {order:80, emoji:"🍴", keywords:["食器","洗い物","お皿"]},
+    {order:90, emoji:"🪥", keywords:["歯磨き","歯みがき","は磨き"]},
+    {order:100,emoji:"✏️", keywords:["宿題","勉強","ドリル","プリント"]},
+    {order:105,emoji:"📚", keywords:["読書","本を読","読む"]},
+    {order:110,emoji:"📦", keywords:["片付け","片づけ","整理"]},
+    {order:120,emoji:"🗑️", keywords:["ゴミ","ごみ"]},
+    {order:130,emoji:"👟", keywords:["靴"]},
+    {order:140,emoji:"🧺", keywords:["洗濯","服"]},
+    {order:145,emoji:"🛁", keywords:["お風呂","入浴","シャワー"]},
+    {order:150,emoji:"😴", keywords:["寝る","就寝","布団"]}
+  ];
+  var UNKNOWN_ORDER = 999;
+  var UNKNOWN_EMOJI = "⭐";
+
+  function classifyTaskName(name){
+    for(var i=0;i<TASK_CATEGORIES.length;i++){
+      var cat = TASK_CATEGORIES[i];
+      for(var j=0;j<cat.keywords.length;j++){
+        if(name.indexOf(cat.keywords[j]) !== -1) return cat;
+      }
+    }
+    return null;
+  }
+
+  function insertTaskInOrder(task){
+    var insertIndex = state.tasks.length;
+    for(var i=0;i<state.tasks.length;i++){
+      var existingOrder = state.tasks[i].order !== undefined ? state.tasks[i].order : UNKNOWN_ORDER;
+      if(existingOrder > task.order){ insertIndex = i; break; }
+    }
+    state.tasks.splice(insertIndex, 0, task);
+  }
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+  function fmtDate(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function parseDate(s){ var p=s.split("-"); return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10)); }
+  function fmtShort(d){ return (d.getMonth()+1)+"/"+d.getDate(); }
+
+  function loadState(){
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      try{ return JSON.parse(raw); }catch(e){}
+    }
+    return {
+      tasks: DEFAULT_TASKS.map(function(t){ return {id:uid(), name:t.name, emoji:t.emoji, order:t.order}; }),
+      logs: [],
+      goal: {target:150, reward:""}
+    };
+  }
+  function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  var state = loadState();
+  var todayDate = new Date();
+  var todayStr = fmtDate(todayDate);
+  var periodStartDate = parseDate(PERIOD_START);
+  var periodEndDate = parseDate(PERIOD_END);
+  var inPeriod = (todayStr >= PERIOD_START && todayStr <= PERIOD_END);
+
+  document.getElementById("periodLabel").textContent =
+    fmtShort(periodStartDate) + "〜" + fmtShort(periodEndDate) + "（" + periodStartDate.getFullYear() + "年）";
+
+  // ---------- Tabs ----------
+  var tabBtns = document.querySelectorAll(".tab-btn");
+  tabBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      tabBtns.forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("active"); });
+      document.getElementById("panel-"+btn.dataset.panel).classList.add("active");
+    });
+  });
+
+  // ---------- Core render ----------
+  function totalPointsInPeriod(){
+    var sum = 0;
+    state.logs.forEach(function(l){
+      if(l.date >= PERIOD_START && l.date <= PERIOD_END) sum += l.delta;
+    });
+    return sum;
+  }
+
+  function renderScore(){
+    var total = totalPointsInPeriod();
+    document.getElementById("totalPoints").textContent = total;
+    var target = state.goal.target || 0;
+    var pct = target > 0 ? Math.max(0, Math.min(100, Math.round(total/target*100))) : 0;
+    document.getElementById("goalBarFill").style.width = pct + "%";
+    var label = target > 0
+      ? (state.goal.reward ? state.goal.reward + "（" : "") + total + " / " + target + "点" + (state.goal.reward ? "）" : "")
+      : "目標を設定しよう（設定タブ）";
+    document.getElementById("goalLabel").textContent = label;
+    document.getElementById("goalReached").style.display = (target>0 && total>=target) ? "block" : "none";
+
+    var outEl = document.getElementById("outOfPeriod");
+    if(!inPeriod){
+      outEl.style.display = "block";
+      outEl.textContent = todayStr < PERIOD_START
+        ? "まだ期間前です（" + fmtShort(periodStartDate) + "から始まります）"
+        : "期間は終わりました。お疲れ様！";
+    } else {
+      outEl.style.display = "none";
+    }
+  }
+
+  // ---------- Today task list ----------
+  function todayCountFor(taskId){
+    var n = 0;
+    state.logs.forEach(function(l){ if(l.date===todayStr && l.taskId===taskId) n += l.delta; });
+    return n;
+  }
+
+  function showFloatPop(x, y, text, positive){
+    var el = document.createElement("div");
+    el.className = "float-pop";
+    el.textContent = text;
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    el.style.color = positive ? "#43a047" : "#f4511e";
+    document.body.appendChild(el);
+    setTimeout(function(){ el.remove(); }, 1000);
+  }
+
+  function addLog(task, delta, evt){
+    state.logs.push({id:uid(), date:todayStr, taskId:task.id, taskName:task.name, taskEmoji:task.emoji, delta:delta, ts:Date.now()});
+    saveState();
+    if(evt){
+      var rect = evt.target.getBoundingClientRect();
+      showFloatPop(rect.left, rect.top, (delta>0?"+":"")+delta, delta>0);
+    }
+    renderAll();
+  }
+
+  function renderTaskList(){
+    var el = document.getElementById("taskList");
+    el.innerHTML = "";
+    if(state.tasks.length===0){
+      el.innerHTML = '<div class="empty-note">項目がありません。設定タブから追加してね。</div>';
+      return;
+    }
+    state.tasks.forEach(function(task){
+      var card = document.createElement("div");
+      card.className = "task-card";
+      var todayCount = todayCountFor(task.id);
+      card.innerHTML =
+        '<div class="task-emoji">'+task.emoji+'</div>' +
+        '<div style="flex:1">' +
+          '<div class="task-name">'+task.name+'</div>' +
+          '<div class="task-today">今日：' + (todayCount>0? "+"+todayCount : todayCount) + "点</div>" +
+        '</div>' +
+        '<div class="task-buttons">' +
+          '<button class="btn-pm btn-plus" data-id="'+task.id+'" data-delta="1">できた +1</button>' +
+          '<button class="btn-pm btn-minus" data-id="'+task.id+'" data-delta="-1">できなかった -1</button>' +
+        '</div>';
+      el.appendChild(card);
+    });
+    el.querySelectorAll(".btn-pm").forEach(function(btn){
+      btn.disabled = !inPeriod;
+      if(!inPeriod){ btn.style.opacity = 0.4; }
+      btn.addEventListener("click", function(e){
+        if(!inPeriod) return;
+        var id = btn.dataset.id;
+        var delta = parseInt(btn.dataset.delta,10);
+        var task = state.tasks.find(function(t){ return t.id===id; });
+        if(task) addLog(task, delta, e);
+      });
+    });
+  }
+
+  function renderTodayLog(){
+    var el = document.getElementById("todayLog");
+    var todays = state.logs.filter(function(l){ return l.date===todayStr; }).sort(function(a,b){ return b.ts-a.ts; });
+    if(todays.length===0){
+      el.innerHTML = '<div class="empty-note">まだ記録がありません</div>';
+      return;
+    }
+    el.innerHTML = "";
+    todays.forEach(function(l){
+      var li = document.createElement("li");
+      li.className = "log-item";
+      li.innerHTML =
+        '<span class="emoji">'+l.taskEmoji+'</span>' +
+        '<span class="name">'+l.taskName+'</span>' +
+        '<span class="delta '+(l.delta>0?"plus":"minus")+'">'+(l.delta>0?"+":"")+l.delta+'</span>' +
+        '<button class="undo" data-id="'+l.id+'">取り消し</button>';
+      el.appendChild(li);
+    });
+    el.querySelectorAll(".undo").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        state.logs = state.logs.filter(function(l){ return l.id !== btn.dataset.id; });
+        saveState();
+        renderAll();
+      });
+    });
+  }
+
+  // ---------- Weekly summary ----------
+  function getWeekRanges(){
+    var weeks = [];
+    var cursor = new Date(periodStartDate);
+    while(cursor <= periodEndDate){
+      var dow = cursor.getDay();
+      var daysUntilSunday = (7 - dow) % 7;
+      var weekEnd = new Date(cursor);
+      weekEnd.setDate(cursor.getDate() + daysUntilSunday);
+      if(weekEnd > periodEndDate) weekEnd = new Date(periodEndDate);
+      weeks.push({start:new Date(cursor), end:new Date(weekEnd)});
+      cursor = new Date(weekEnd);
+      cursor.setDate(cursor.getDate()+1);
+    }
+    return weeks;
+  }
+
+  function renderWeekList(){
+    var el = document.getElementById("weekList");
+    el.innerHTML = "";
+    var weeks = getWeekRanges();
+    var running = 0;
+    weeks.forEach(function(w, idx){
+      var startStr = fmtDate(w.start);
+      var endStr = fmtDate(w.end);
+      var sum = 0;
+      state.logs.forEach(function(l){
+        if(l.date >= startStr && l.date <= endStr) sum += l.delta;
+      });
+      running += sum;
+      var isCurrent = todayStr >= startStr && todayStr <= endStr;
+      var card = document.createElement("div");
+      card.className = "week-card" + (isCurrent ? " current" : "");
+      card.innerHTML =
+        '<div class="week-row">' +
+          '<div>' +
+            '<div class="week-range">'+(idx+1)+'週目　'+fmtShort(w.start)+'〜'+fmtShort(w.end)+
+            (isCurrent ? '<span class="week-tag">今週</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="week-points">'+(sum>=0?"+":"")+sum+'</div>' +
+        '</div>';
+      el.appendChild(card);
+    });
+    var totalCard = document.createElement("div");
+    totalCard.className = "week-card";
+    totalCard.style.background = "#eaf6ff";
+    totalCard.innerHTML =
+      '<div class="week-row"><div class="week-range" style="font-size:14px;">期間合計</div>' +
+      '<div class="week-points">'+(running>=0?"+":"")+running+'</div></div>';
+    el.appendChild(totalCard);
+  }
+
+  // ---------- Settings ----------
+  function renderGoalInputs(){
+    document.getElementById("goalTargetInput").value = state.goal.target || "";
+    document.getElementById("goalRewardInput").value = state.goal.reward || "";
+  }
+  document.getElementById("saveGoalBtn").addEventListener("click", function(){
+    var target = parseInt(document.getElementById("goalTargetInput").value, 10);
+    var reward = document.getElementById("goalRewardInput").value.trim();
+    state.goal.target = isNaN(target) ? 0 : target;
+    state.goal.reward = reward;
+    saveState();
+    renderAll();
+  });
+
+  function renderTaskManageList(){
+    var el = document.getElementById("taskManageList");
+    if(state.tasks.length===0){
+      el.innerHTML = '<div class="empty-note">項目がありません</div>';
+      return;
+    }
+    el.innerHTML = "";
+    state.tasks.forEach(function(task){
+      var row = document.createElement("div");
+      row.className = "task-manage-row";
+      row.innerHTML =
+        '<span class="emoji">'+task.emoji+'</span>' +
+        '<span class="name">'+task.name+'</span>' +
+        '<button class="del-btn" data-id="'+task.id+'">消す</button>';
+      el.appendChild(row);
+    });
+    el.querySelectorAll(".del-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        if(confirm("この項目を消しますか？（今までの記録は残ります）")){
+          state.tasks = state.tasks.filter(function(t){ return t.id !== btn.dataset.id; });
+          saveState();
+          renderAll();
+        }
+      });
+    });
+  }
+
+  var newTaskNameInput = document.getElementById("newTaskName");
+  var newTaskEmojiInput = document.getElementById("newTaskEmoji");
+  var emojiEditedByUser = false;
+
+  newTaskEmojiInput.addEventListener("input", function(){
+    emojiEditedByUser = newTaskEmojiInput.value.trim().length > 0;
+  });
+
+  newTaskNameInput.addEventListener("input", function(){
+    if(emojiEditedByUser) return;
+    var cat = classifyTaskName(newTaskNameInput.value.trim());
+    newTaskEmojiInput.value = cat ? cat.emoji : "";
+  });
+
+  document.getElementById("addTaskBtn").addEventListener("click", function(){
+    var name = newTaskNameInput.value.trim();
+    if(!name){ newTaskNameInput.focus(); return; }
+    var cat = classifyTaskName(name);
+    var emoji = newTaskEmojiInput.value.trim() || (cat ? cat.emoji : UNKNOWN_EMOJI);
+    var order = cat ? cat.order : UNKNOWN_ORDER;
+    insertTaskInOrder({id:uid(), name:name, emoji:emoji, order:order});
+    saveState();
+    newTaskNameInput.value = "";
+    newTaskEmojiInput.value = "";
+    emojiEditedByUser = false;
+    renderAll();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    if(confirm("本当に全部の記録を消しますか？この操作は元に戻せません。")){
+      state = {
+        tasks: DEFAULT_TASKS.map(function(t){ return {id:uid(), name:t.name, emoji:t.emoji, order:t.order}; }),
+        logs: [],
+        goal: {target:150, reward:""}
+      };
+      saveState();
+      renderAll();
+    }
+  });
+
+  // ---------- Render all ----------
+  function renderAll(){
+    renderScore();
+    renderTaskList();
+    renderTodayLog();
+    renderWeekList();
+    renderGoalInputs();
+    renderTaskManageList();
+  }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
