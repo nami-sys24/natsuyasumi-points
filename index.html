@@ -440,12 +440,51 @@
     return {
       tasks: DEFAULT_TASKS.map(function(t){ return {id:uid(), name:t.name, emoji:t.emoji, order:t.order}; }),
       logs: [],
-      goal: {target:150, reward:""}
+      goal: {target:150, reward:""},
+      introducedDefaults: DEFAULT_TASKS.map(function(t){ return t.name; })
     };
   }
   function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
+  // 端末に保存済みの記録を消さずに、後から増えた既定項目だけを
+  // 自動で追いつかせる（ユーザーが自分で消した項目は復活させない）。
+  function syncMissingDefaults(){
+    if(!state.introducedDefaults) state.introducedDefaults = [];
+    var existingNames = state.tasks.map(function(t){ return t.name; });
+    var changed = false;
+    DEFAULT_TASKS.forEach(function(def){
+      if(state.introducedDefaults.indexOf(def.name) !== -1) return;
+      state.introducedDefaults.push(def.name);
+      if(existingNames.indexOf(def.name) === -1){
+        insertTaskInOrder({id:uid(), name:def.name, emoji:def.emoji, order:def.order});
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  // order項目が無い古い保存データ（order導入前に保存されたもの）を
+  // 名前の一致・キーワード判定で補完し、正しい並び順に直す。
+  function normalizeTaskOrders(){
+    var changed = false;
+    state.tasks.forEach(function(t){
+      if(t.order !== undefined) return;
+      var def = DEFAULT_TASKS.filter(function(d){ return d.name === t.name; })[0];
+      var cat = def || classifyTaskName(t.name);
+      t.order = cat ? cat.order : UNKNOWN_ORDER;
+      changed = true;
+    });
+    if(changed){
+      state.tasks = state.tasks.map(function(t, i){ return {t:t, i:i}; })
+        .sort(function(a,b){ return a.t.order - b.t.order || a.i - b.i; })
+        .map(function(x){ return x.t; });
+    }
+    return changed;
+  }
+
   var state = loadState();
+  var normalized = normalizeTaskOrders();
+  if(syncMissingDefaults() || normalized) saveState();
   var todayDate = new Date();
   var todayStr = fmtDate(todayDate);
   var periodStartDate = parseDate(PERIOD_START);
@@ -716,7 +755,8 @@
       state = {
         tasks: DEFAULT_TASKS.map(function(t){ return {id:uid(), name:t.name, emoji:t.emoji, order:t.order}; }),
         logs: [],
-        goal: {target:150, reward:""}
+        goal: {target:150, reward:""},
+        introducedDefaults: DEFAULT_TASKS.map(function(t){ return t.name; })
       };
       saveState();
       renderAll();
