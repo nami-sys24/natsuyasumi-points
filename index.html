@@ -268,6 +268,24 @@
     font-size:11px;background:#f8fafc;font-family:monospace;resize:vertical;
     box-sizing:border-box;
   }
+  .transfer-status{
+    font-size:12px;font-weight:bold;color:var(--leaf-deep);
+    margin:8px 0 0;min-height:1em;
+  }
+  .transfer-status.error{color:var(--coral-deep);}
+  .transfer-confirm-text{
+    font-size:13px;font-weight:bold;color:var(--coral-deep);
+    margin:0 0 8px;
+  }
+  .del-confirm-row{display:flex;gap:6px;align-items:center;}
+  .del-confirm-yes{
+    border:none;background:var(--coral-deep);color:#fff;
+    border-radius:10px;padding:6px 10px;font-weight:bold;font-size:12px;cursor:pointer;
+  }
+  .del-confirm-no{
+    border:none;background:#eef2f8;color:var(--sub);
+    border-radius:10px;padding:6px 10px;font-weight:bold;font-size:12px;cursor:pointer;
+  }
   .save-btn{
     width:100%;padding:12px;border:none;border-radius:14px;
     background:var(--sky-deep);color:#fff;font-weight:900;font-size:15px;
@@ -371,14 +389,28 @@
     <div class="settings-block">
       <h3>🔄 データを引き継ぐ</h3>
       <p class="transfer-note">
-        「ホーム画面」と「Safari」など、別々の場所にデータが分かれてしまったときに使います。<b>データが残っている方</b>で下のボタンを押してコピーし、<b>新しく使う方</b>を開いて貼り付けてください。
+        「ホーム画面」と「Safari」など、別々の場所にデータが分かれてしまったときに使います。<b>データが残っている方</b>で下のボタンを押して表示されたデータをコピーし、<b>新しく使う方</b>を開いて貼り付けてください。
       </p>
-      <button class="save-btn" id="exportBtn">この端末のデータをコピーする</button>
+      <button class="save-btn" id="exportBtn">この端末のデータを表示する</button>
+      <div id="exportResult" style="display:none;margin-top:10px;">
+        <label style="display:block;font-size:12px;color:var(--sub);font-weight:bold;margin-bottom:4px;">この内容を全部コピーしてください（タップすると自動で選択されます）</label>
+        <textarea id="exportOutput" class="transfer-textarea" rows="3" readonly></textarea>
+        <p class="transfer-status" id="exportStatus"></p>
+      </div>
+
       <div class="field" style="margin-top:14px;">
         <label>コピーしたデータを貼り付けて読み込む</label>
         <textarea id="importInput" class="transfer-textarea" rows="3" placeholder="ここに貼り付け"></textarea>
       </div>
+      <p class="transfer-status" id="importStatus"></p>
       <button class="save-btn" id="importBtn">読み込む</button>
+      <div id="importConfirm" style="display:none;margin-top:10px;">
+        <p class="transfer-confirm-text" id="importConfirmText"></p>
+        <div style="display:flex;gap:8px;">
+          <button class="save-btn" id="importConfirmYes" style="background:var(--coral-deep);">はい、上書きする</button>
+          <button class="save-btn" id="importConfirmNo" style="background:#9aa7bb;">キャンセル</button>
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -769,6 +801,8 @@
     renderAll();
   });
 
+  var pendingDeleteId = null;
+
   function renderTaskManageList(){
     var el = document.getElementById("taskManageList");
     if(state.tasks.length===0){
@@ -779,19 +813,40 @@
     state.tasks.forEach(function(task){
       var row = document.createElement("div");
       row.className = "task-manage-row";
-      row.innerHTML =
-        '<span class="emoji">'+task.emoji+'</span>' +
-        '<span class="name">'+task.name+'</span>' +
-        '<button class="del-btn" data-id="'+task.id+'">消す</button>';
+      if(pendingDeleteId === task.id){
+        row.innerHTML =
+          '<span class="emoji">'+task.emoji+'</span>' +
+          '<span class="name">'+task.name+'</span>' +
+          '<div class="del-confirm-row">' +
+            '<button class="del-confirm-yes" data-id="'+task.id+'">本当に消す</button>' +
+            '<button class="del-confirm-no">やめる</button>' +
+          '</div>';
+      } else {
+        row.innerHTML =
+          '<span class="emoji">'+task.emoji+'</span>' +
+          '<span class="name">'+task.name+'</span>' +
+          '<button class="del-btn" data-id="'+task.id+'">消す</button>';
+      }
       el.appendChild(row);
     });
     el.querySelectorAll(".del-btn").forEach(function(btn){
       btn.addEventListener("click", function(){
-        if(confirm("この項目を消しますか？（今までの記録は残ります）")){
-          state.tasks = state.tasks.filter(function(t){ return t.id !== btn.dataset.id; });
-          saveState();
-          renderAll();
-        }
+        pendingDeleteId = btn.dataset.id;
+        renderTaskManageList();
+      });
+    });
+    el.querySelectorAll(".del-confirm-yes").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        state.tasks = state.tasks.filter(function(t){ return t.id !== btn.dataset.id; });
+        pendingDeleteId = null;
+        saveState();
+        renderAll();
+      });
+    });
+    el.querySelectorAll(".del-confirm-no").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        pendingDeleteId = null;
+        renderTaskManageList();
       });
     });
   }
@@ -825,38 +880,73 @@
   });
 
   // ---------- データの引き継ぎ（別ストレージ間の手動コピー） ----------
-  function exportFallbackPrompt(data){
-    window.prompt("コピーできなかったので、この文字列を全部選んでコピーしてください（すでに選択されています）", data);
-  }
+  // alert/confirm/prompt はサンドボックス化された環境（Artifact埋め込み等）で
+  // ブロックされることがあるため使わず、画面内のUIだけで完結させる。
+  var exportOutput = document.getElementById("exportOutput");
+  var exportResult = document.getElementById("exportResult");
+  var exportStatus = document.getElementById("exportStatus");
 
   document.getElementById("exportBtn").addEventListener("click", function(){
     var data = JSON.stringify(state);
+    exportOutput.value = data;
+    exportResult.style.display = "block";
+    exportOutput.focus();
+    exportOutput.setSelectionRange(0, exportOutput.value.length);
+    exportStatus.textContent = "";
+    exportStatus.className = "transfer-status";
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(data).then(function(){
-        alert("この端末のデータをコピーしました。新しい方の「読み込む」欄に貼り付けてください。");
+        exportStatus.textContent = "✅ 自動でコピーもされました。そのまま貼り付けできます。";
       }).catch(function(){
-        exportFallbackPrompt(data);
+        exportStatus.textContent = "上のデータが選択済みです。手動でコピーしてください。";
       });
     } else {
-      exportFallbackPrompt(data);
+      exportStatus.textContent = "上のデータが選択済みです。手動でコピーしてください。";
     }
   });
 
+  exportOutput.addEventListener("click", function(){
+    exportOutput.setSelectionRange(0, exportOutput.value.length);
+  });
+
+  var importStatus = document.getElementById("importStatus");
+  var importConfirm = document.getElementById("importConfirm");
+  var importConfirmText = document.getElementById("importConfirmText");
+  var pendingImportData = null;
+
   document.getElementById("importBtn").addEventListener("click", function(){
     var raw = document.getElementById("importInput").value.trim();
+    importStatus.textContent = "";
+    importStatus.className = "transfer-status";
     if(!raw) return;
     var parsed;
     try{ parsed = JSON.parse(raw); }catch(e){ parsed = null; }
     if(!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.logs) || !parsed.goal){
-      alert("読み込めませんでした。正しくコピーできているか確認してください。");
+      importStatus.textContent = "読み込めませんでした。正しくコピーできているか確認してください。";
+      importStatus.className = "transfer-status error";
       return;
     }
-    if(!confirm("今のこの端末のデータを、コピーしたデータで上書きします。よろしいですか？")) return;
-    state = parsed;
+    pendingImportData = parsed;
+    importConfirmText.textContent =
+      "今のこの端末のデータ（記録"+state.logs.length+"件）を、コピーしたデータ（記録"+parsed.logs.length+"件）で上書きします。よろしいですか？";
+    importConfirm.style.display = "block";
+  });
+
+  document.getElementById("importConfirmYes").addEventListener("click", function(){
+    if(!pendingImportData) return;
+    state = pendingImportData;
+    pendingImportData = null;
     saveState();
     document.getElementById("importInput").value = "";
+    importConfirm.style.display = "none";
+    importStatus.textContent = "✅ 読み込みました！";
+    importStatus.className = "transfer-status";
     renderAll();
-    alert("読み込みました！");
+  });
+
+  document.getElementById("importConfirmNo").addEventListener("click", function(){
+    pendingImportData = null;
+    importConfirm.style.display = "none";
   });
 
   // ---------- Render all ----------
