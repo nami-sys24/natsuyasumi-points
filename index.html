@@ -217,12 +217,34 @@
   }
   .week-card.current{border:2px solid var(--sun-deep);}
   .week-row{display:flex;justify-content:space-between;align-items:center;}
+  .week-toggle{cursor:pointer;}
   .week-range{font-size:13px;color:var(--sub);font-weight:bold;}
   .week-points{font-size:22px;font-weight:900;color:var(--sky-deep);}
   .week-tag{
     display:inline-block;font-size:11px;background:var(--sun);
     color:#7a4b00;border-radius:8px;padding:2px 6px;margin-left:6px;font-weight:bold;
   }
+  .week-arrow{font-size:12px;color:var(--sub);}
+  .day-list{
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px solid #eef2f8;
+  }
+  .day-row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:6px 2px;
+    font-size:13px;
+  }
+  .day-row.today{background:#fff8e1;border-radius:8px;}
+  .day-date{color:var(--ink);font-weight:bold;}
+  .day-today-tag{
+    display:inline-block;font-size:10px;background:var(--sun);
+    color:#7a4b00;border-radius:6px;padding:1px 5px;margin-left:6px;font-weight:bold;
+  }
+  .day-points{font-weight:900;min-width:32px;text-align:right;}
+  .day-points.plus{color:var(--leaf-deep);}
+  .day-points.minus{color:var(--coral-deep);}
+  .day-points.future{color:#c3ccd9;font-weight:bold;}
 
   .settings-block{
     background:#fff;
@@ -645,6 +667,9 @@
     return weeks;
   }
 
+  var WEEKDAY_NAMES = ["日","月","火","水","木","金","土"];
+  var expandedWeeks = {};
+
   function renderWeekList(){
     var el = document.getElementById("weekList");
     el.innerHTML = "";
@@ -659,17 +684,44 @@
       });
       running += sum;
       var isCurrent = todayStr >= startStr && todayStr <= endStr;
+      var isOpen = !!expandedWeeks[idx];
       var card = document.createElement("div");
       card.className = "week-card" + (isCurrent ? " current" : "");
       card.innerHTML =
-        '<div class="week-row">' +
+        '<div class="week-row week-toggle" data-idx="'+idx+'">' +
           '<div>' +
             '<div class="week-range">'+(idx+1)+'週目　'+fmtShort(w.start)+'〜'+fmtShort(w.end)+
             (isCurrent ? '<span class="week-tag">今週</span>' : '') +
             '</div>' +
           '</div>' +
-          '<div class="week-points">'+(sum>=0?"+":"")+sum+'</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<div class="week-points">'+(sum>=0?"+":"")+sum+'</div>' +
+            '<div class="week-arrow">'+(isOpen?"▲":"▼")+'</div>' +
+          '</div>' +
         '</div>';
+
+      var dayList = document.createElement("div");
+      dayList.className = "day-list";
+      dayList.style.display = isOpen ? "block" : "none";
+      var cursor = new Date(w.start);
+      while(cursor <= w.end){
+        var dStr = fmtDate(cursor);
+        var isFuture = dStr > todayStr;
+        var daySum = 0;
+        state.logs.forEach(function(l){ if(l.date===dStr) daySum += l.delta; });
+        var row = document.createElement("div");
+        row.className = "day-row" + (dStr===todayStr ? " today" : "");
+        var pointsHtml = isFuture
+          ? '<span class="day-points future">‐</span>'
+          : '<span class="day-points '+(daySum>0?"plus":daySum<0?"minus":"")+'">'+(daySum>=0?"+":"")+daySum+'</span>';
+        row.innerHTML =
+          '<span class="day-date">'+fmtShort(cursor)+'（'+WEEKDAY_NAMES[cursor.getDay()]+'）'+
+          (dStr===todayStr ? '<span class="day-today-tag">今日</span>' : '')+'</span>' +
+          pointsHtml;
+        dayList.appendChild(row);
+        cursor.setDate(cursor.getDate()+1);
+      }
+      card.appendChild(dayList);
       el.appendChild(card);
     });
     var totalCard = document.createElement("div");
@@ -679,6 +731,14 @@
       '<div class="week-row"><div class="week-range" style="font-size:14px;">期間合計</div>' +
       '<div class="week-points">'+(running>=0?"+":"")+running+'</div></div>';
     el.appendChild(totalCard);
+
+    el.querySelectorAll(".week-toggle").forEach(function(t){
+      t.addEventListener("click", function(){
+        var idx = t.dataset.idx;
+        expandedWeeks[idx] = !expandedWeeks[idx];
+        renderWeekList();
+      });
+    });
   }
 
   // ---------- Settings ----------
