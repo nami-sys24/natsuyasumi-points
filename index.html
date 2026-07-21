@@ -175,6 +175,7 @@
   .btn-pm:active{transform:translateY(3px);box-shadow:none;}
   .btn-plus{background:var(--leaf-deep);}
   .btn-minus{background:var(--coral-deep);}
+  .btn-penalty{background:var(--coral-deep);min-width:110px;}
 
   .float-pop{
     position:fixed;
@@ -445,6 +446,7 @@
     {name:"目上の人に正しい言葉遣いができる", emoji:"🗣️", order:10},
     {name:"人に優しくする", emoji:"💛", order:20},
     {name:"人が嫌がることをしない", emoji:"🙅", order:30},
+    {name:"トイレのドアを閉め忘れる", emoji:"🚪", order:35, type:"penalty", points:1},
     {name:"気に入らないことがあったら、優しい言葉で伝える", emoji:"😌", order:40},
     {name:"お手伝いをする", emoji:"🧹", order:50},
     {name:"みんなと揃って食事をする", emoji:"🍽️", order:60},
@@ -453,6 +455,7 @@
     {name:"集中して歯磨きをする", emoji:"🪥", order:90},
     {name:"宿題を２ページ以上する", emoji:"✏️", order:100},
     {name:"本を読む", emoji:"📚", order:105},
+    {name:"パソコンやゲーム、テレビなどの画面を１時間以上見る", emoji:"📺", order:107, type:"penalty", points:3},
     {name:"出したものは片付ける", emoji:"📦", order:110},
     {name:"出したゴミはすぐに捨てる", emoji:"🗑️", order:120},
     {name:"靴を脱いだら揃える", emoji:"👟", order:130},
@@ -517,7 +520,7 @@
       try{ return JSON.parse(raw); }catch(e){}
     }
     return {
-      tasks: DEFAULT_TASKS.map(function(t){ return {id:uid(), name:t.name, emoji:t.emoji, order:t.order}; }),
+      tasks: DEFAULT_TASKS.map(function(t){ return {id:uid(), name:t.name, emoji:t.emoji, order:t.order, type:t.type, points:t.points}; }),
       logs: [],
       goal: {target:150, reward:""},
       introducedDefaults: DEFAULT_TASKS.map(function(t){ return t.name; })
@@ -535,7 +538,7 @@
       if(state.introducedDefaults.indexOf(def.name) !== -1) return;
       state.introducedDefaults.push(def.name);
       if(existingNames.indexOf(def.name) === -1){
-        insertTaskInOrder({id:uid(), name:def.name, emoji:def.emoji, order:def.order});
+        insertTaskInOrder({id:uid(), name:def.name, emoji:def.emoji, order:def.order, type:def.type, points:def.points});
         changed = true;
       }
     });
@@ -666,16 +669,18 @@
       var card = document.createElement("div");
       card.className = "task-card";
       var todayCount = todayCountFor(task.id);
+      var points = task.points || 1;
+      var buttonsHtml = task.type === "penalty"
+        ? '<button class="btn-pm btn-penalty" data-id="'+task.id+'" data-delta="-'+points+'">⚠️ －'+points+'点</button>'
+        : '<button class="btn-pm btn-plus" data-id="'+task.id+'" data-delta="'+points+'">できた +'+points+'</button>' +
+          '<button class="btn-pm btn-minus" data-id="'+task.id+'" data-delta="-'+points+'">できなかった -'+points+'</button>';
       card.innerHTML =
         '<div class="task-emoji">'+task.emoji+'</div>' +
         '<div style="flex:1">' +
           '<div class="task-name">'+task.name+'</div>' +
           '<div class="task-today">今日：' + (todayCount>0? "+"+todayCount : todayCount) + "点</div>" +
         '</div>' +
-        '<div class="task-buttons">' +
-          '<button class="btn-pm btn-plus" data-id="'+task.id+'" data-delta="1">できた +1</button>' +
-          '<button class="btn-pm btn-minus" data-id="'+task.id+'" data-delta="-1">できなかった -1</button>' +
-        '</div>';
+        '<div class="task-buttons">' + buttonsHtml + '</div>';
       el.appendChild(card);
     });
     el.querySelectorAll(".btn-pm").forEach(function(btn){
