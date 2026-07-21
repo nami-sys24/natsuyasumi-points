@@ -260,6 +260,14 @@
     width:100%;padding:10px;border-radius:10px;border:1px solid #dbe4f0;
     font-size:15px;background:#f8fafc;
   }
+  .transfer-note{
+    font-size:12px;color:var(--sub);line-height:1.7;margin:0 0 12px;
+  }
+  .transfer-textarea{
+    width:100%;padding:10px;border-radius:10px;border:1px solid #dbe4f0;
+    font-size:11px;background:#f8fafc;font-family:monospace;resize:vertical;
+    box-sizing:border-box;
+  }
   .save-btn{
     width:100%;padding:12px;border:none;border-radius:14px;
     background:var(--sky-deep);color:#fff;font-weight:900;font-size:15px;
@@ -363,6 +371,19 @@
         <input type="text" id="newTaskName" placeholder="新しい項目">
         <button class="add-btn" id="addTaskBtn">追加</button>
       </div>
+    </div>
+
+    <div class="settings-block">
+      <h3>🔄 データを引き継ぐ</h3>
+      <p class="transfer-note">
+        「ホーム画面」と「Safari」など、別々の場所にデータが分かれてしまったときに使います。<b>データが残っている方</b>で下のボタンを押してコピーし、<b>新しく使う方</b>を開いて貼り付けてください。
+      </p>
+      <button class="save-btn" id="exportBtn">この端末のデータをコピーする</button>
+      <div class="field" style="margin-top:14px;">
+        <label>コピーしたデータを貼り付けて読み込む</label>
+        <textarea id="importInput" class="transfer-textarea" rows="3" placeholder="ここに貼り付け"></textarea>
+      </div>
+      <button class="save-btn" id="importBtn">読み込む</button>
     </div>
 
     <button class="reset-btn" id="resetBtn">記録を全部リセットする</button>
@@ -821,6 +842,41 @@
       saveState();
       renderAll();
     }
+  });
+
+  // ---------- データの引き継ぎ（別ストレージ間の手動コピー） ----------
+  function exportFallbackPrompt(data){
+    window.prompt("コピーできなかったので、この文字列を全部選んでコピーしてください（すでに選択されています）", data);
+  }
+
+  document.getElementById("exportBtn").addEventListener("click", function(){
+    var data = JSON.stringify(state);
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(data).then(function(){
+        alert("この端末のデータをコピーしました。新しい方の「読み込む」欄に貼り付けてください。");
+      }).catch(function(){
+        exportFallbackPrompt(data);
+      });
+    } else {
+      exportFallbackPrompt(data);
+    }
+  });
+
+  document.getElementById("importBtn").addEventListener("click", function(){
+    var raw = document.getElementById("importInput").value.trim();
+    if(!raw) return;
+    var parsed;
+    try{ parsed = JSON.parse(raw); }catch(e){ parsed = null; }
+    if(!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.logs) || !parsed.goal){
+      alert("読み込めませんでした。正しくコピーできているか確認してください。");
+      return;
+    }
+    if(!confirm("今のこの端末のデータを、コピーしたデータで上書きします。よろしいですか？")) return;
+    state = parsed;
+    saveState();
+    document.getElementById("importInput").value = "";
+    renderAll();
+    alert("読み込みました！");
   });
 
   // ---------- Render all ----------
