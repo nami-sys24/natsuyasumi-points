@@ -50,6 +50,16 @@
     margin-top:4px;
     font-weight:bold;
   }
+  .site-indicator{
+    display:inline-block;
+    font-size:10px;
+    color:var(--sub);
+    background:rgba(255,255,255,.6);
+    border-radius:8px;
+    padding:2px 8px;
+    margin-top:6px;
+    font-family:monospace;
+  }
 
   .score-card{
     background:var(--card-bg);
@@ -331,6 +341,7 @@
   <header class="top">
     <h1>☀️ 夏休みポイントカード 🌻</h1>
     <div class="period" id="periodLabel"></div>
+    <div class="site-indicator" id="siteIndicator"></div>
   </header>
 
   <div class="score-card">
@@ -561,6 +572,17 @@
 
   document.getElementById("periodLabel").textContent =
     fmtShort(periodStartDate) + "〜" + fmtShort(periodEndDate) + "（" + periodStartDate.getFullYear() + "年）";
+
+  // 今どのサイト（保存領域）を見ているかが分かるように表示する。
+  // ホーム画面アプリはアドレスバーが出ないため、混同を防ぐ目的。
+  (function(){
+    var host = location.hostname || "";
+    var label = host;
+    if(host.indexOf("github.io") !== -1) label = "🟢 " + host + "（ホーム画面用はこちら）";
+    else if(host.indexOf("claude.ai") !== -1) label = "🟡 " + host + "（旧バージョン）";
+    else if(host === "" || host === "localhost") label = "💻 ローカルテスト用";
+    document.getElementById("siteIndicator").textContent = label;
+  })();
 
   // ---------- Tabs ----------
   var tabBtns = document.querySelectorAll(".tab-btn");
