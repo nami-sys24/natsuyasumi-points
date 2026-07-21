@@ -23,7 +23,7 @@
     --radius:22px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;padding:0;height:100%;}
+  html,body{margin:0;padding:0;}
   body{
     font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","YuGothic","Meiryo",sans-serif;
     background:linear-gradient(180deg,var(--bg-top) 0%, var(--bg-bottom) 100%);
@@ -31,7 +31,7 @@
     min-height:100vh;
     padding-bottom:92px;
   }
-  .wrap{max-width:520px;margin:0 auto;padding:16px 14px 8px;}
+  .wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px;}
 
   header.top{
     text-align:center;
@@ -935,6 +935,14 @@
   var importConfirm = document.getElementById("importConfirm");
   var importConfirmText = document.getElementById("importConfirmText");
   var pendingImportData = null;
+  var importInputEl = document.getElementById("importInput");
+
+  // 貼り付けたらキーボードを自動で閉じる（開いたままだと
+  // 下の「読み込む」ボタンが画面から隠れてしまうため）。
+  importInputEl.addEventListener("paste", function(){
+    var ta = importInputEl;
+    setTimeout(function(){ ta.blur(); }, 50);
+  });
 
   document.getElementById("importBtn").addEventListener("click", function(){
     var raw = document.getElementById("importInput").value.trim();
