@@ -287,11 +287,6 @@
   .add-task-row input[type=text]{flex:1;padding:10px;border-radius:10px;border:1px solid #dbe4f0;font-size:14px;background:#f8fafc;}
   .emoji-select{width:60px;padding:10px;border-radius:10px;border:1px solid #dbe4f0;font-size:18px;text-align:center;background:#f8fafc;}
   .add-btn{border:none;background:var(--leaf-deep);color:#fff;border-radius:10px;padding:0 14px;font-weight:900;cursor:pointer;font-size:14px;}
-  .reset-btn{
-    width:100%;padding:12px;border:none;border-radius:14px;
-    background:#fff;color:var(--coral-deep);font-weight:900;font-size:14px;
-    margin-top:14px;cursor:pointer;border:2px solid var(--coral);
-  }
 
   nav.tabbar{
     position:fixed;left:0;right:0;bottom:0;
@@ -385,8 +380,6 @@
       </div>
       <button class="save-btn" id="importBtn">読み込む</button>
     </div>
-
-    <button class="reset-btn" id="resetBtn">記録を全部リセットする</button>
   </section>
 </div>
 
@@ -829,19 +822,6 @@
     newTaskEmojiInput.value = "";
     emojiEditedByUser = false;
     renderAll();
-  });
-
-  document.getElementById("resetBtn").addEventListener("click", function(){
-    if(confirm("本当に全部の記録を消しますか？この操作は元に戻せません。")){
-      state = {
-        tasks: DEFAULT_TASKS.map(function(t){ return {id:uid(), name:t.name, emoji:t.emoji, order:t.order}; }),
-        logs: [],
-        goal: {target:150, reward:""},
-        introducedDefaults: DEFAULT_TASKS.map(function(t){ return t.name; })
-      };
-      saveState();
-      renderAll();
-    }
   });
 
   // ---------- データの引き継ぎ（別ストレージ間の手動コピー） ----------
