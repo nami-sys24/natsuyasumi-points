@@ -567,11 +567,30 @@
   var state = loadState();
   var normalized = normalizeTaskOrders();
   if(syncMissingDefaults() || normalized) saveState();
-  var todayDate = new Date();
-  var todayStr = fmtDate(todayDate);
   var periodStartDate = parseDate(PERIOD_START);
   var periodEndDate = parseDate(PERIOD_END);
-  var inPeriod = (todayStr >= PERIOD_START && todayStr <= PERIOD_END);
+  var todayDate, todayStr, inPeriod;
+
+  function refreshToday(){
+    todayDate = new Date();
+    todayStr = fmtDate(todayDate);
+    inPeriod = (todayStr >= PERIOD_START && todayStr <= PERIOD_END);
+  }
+  refreshToday();
+
+  // スマホがバックグラウンドで休止状態になり日をまたいだ場合でも、
+  // 画面に戻ってきたときに「今日」の判定を必ず最新に更新する。
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState !== "visible") return;
+    var before = todayStr;
+    refreshToday();
+    if(todayStr !== before) renderAll();
+  });
+  window.addEventListener("pageshow", function(){
+    var before = todayStr;
+    refreshToday();
+    if(todayStr !== before) renderAll();
+  });
 
   document.getElementById("periodLabel").textContent =
     fmtShort(periodStartDate) + "〜" + fmtShort(periodEndDate) + "（" + periodStartDate.getFullYear() + "年）";
